@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜尋結果 - AAGNGT VIEWS</title>
+    <link rel="icon" href="../1_PNG/online-video.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="css/results.css">
+    <script src="js/videoData.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- 導航欄 -->
+        <nav class="nav-bar">
+            <div class="nav-brand" onclick="window.location.href='index.html'">
+                <div class="logo-container">
+                    <i class="fas fa-video"></i>
+                </div>
+                <span>AAGNGT VIEWS</span>
+            </div>
+            <div class="search-bar">
+                <input type="text" class="search-input" placeholder="搜索影片..." id="searchInput">
+                <button class="search-btn" onclick="performSearch()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="nav-controls">
+                <div class="user-status" id="userStatus">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info">
+                        <span class="user-name">訪客用戶</span>
+                        <span class="user-type">未登入</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <script>
+            // 檢查用戶登入狀態
+            function checkUserStatus() {
+                const userStatus = document.getElementById('userStatus');
+                const googleUser = localStorage.getItem('googleUser');
+                const userType = localStorage.getItem('userType');
+
+                if (googleUser) {
+                    const user = JSON.parse(googleUser);
+                    userStatus.innerHTML = `
+                        <div class="user-avatar">
+                            ${user.imageUrl ? `<img src="${user.imageUrl}" alt="用戶頭像" style="width: 100%; height: 100%; border-radius: 50%;">` 
+                                          : `<i class="fas fa-user"></i>`}
+                        </div>
+                        <div class="user-info">
+                            <span class="user-name">${user.name}</span>
+                            <span class="user-type">Google 用戶</span>
+                        </div>
+                    `;
+                    userStatus.onclick = () => window.location.href = 'google-user.html';
+                } else {
+                    userStatus.onclick = () => window.location.href = '../login.html';
+                }
+            }
+
+            // 頁面加載時檢查用戶狀態
+            document.addEventListener('DOMContentLoaded', checkUserStatus);
+        </script>
+
+        <!-- 搜尋結果頭部 -->
+        <div class="search-header">
+            <h1>
+                <i class="fas fa-search"></i>
+                搜尋結果
+            </h1>
+            <div class="search-info">
+                搜尋關鍵字：<span class="search-query" id="queryDisplay"></span>
+            </div>
+        </div>
+
+        <!-- 搜尋結果內容 -->
+        <div id="searchResults">
+            <!-- 結果將通過JavaScript動態插入 -->
+        </div>
+
+        <!-- 相關搜尋建議 -->
+        <div class="related-searches">
+            <h3>相關搜尋</h3>
+            <div class="related-tags" id="relatedTags">
+                <!-- 相關標籤將通過JavaScript動態插入 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 頁面加載時獲取搜尋參數並顯示結果
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const searchQuery = urlParams.get('search_query');
+            
+            if (searchQuery) {
+                // 顯示搜尋關鍵字
+                document.getElementById('queryDisplay').textContent = searchQuery;
+                document.getElementById('searchInput').value = searchQuery;
+                
+                // 執行搜尋
+                searchVideos(searchQuery);
+            } else {
+                showNoResults();
+            }
+        });
+
+        // 執行搜尋
+        function searchVideos(query) {
+            // 使用視頻數據庫進行搜尋
+            const results = videoDatabase.searchVideos(query);
+            
+            // 顯示結果
+            displayResults(results, query);
+        }
+
+        // 顯示搜尋結果
+        function displayResults(results, query) {
+            const resultsContainer = document.getElementById('searchResults');
+            let totalResults = 0;
+            let resultsHTML = '';
+
+            // 獲取所有不重複的視頻
+            const uniqueVideos = new Map();
+            
+            // 合併所有類別的結果，並去重
+            ['titles', 'authors', 'years', 'categories', 'descriptions'].forEach(category => {
+                if (results[category]) {
+                    results[category].forEach(video => {
+                        uniqueVideos.set(video.id, video);
+                    });
+                }
+            });
+
+            totalResults = uniqueVideos.size;
+
+            if (totalResults === 0) {
+                showNoResults();
+                return;
+            }
+
+            // 創建搜索結果分類
+            const categorizedResults = {
+                titles: results.titles || [],
+                authors: results.authors || [],
+                years: results.years || [],
+                categories: results.categories || [],
+                descriptions: results.descriptions || []
+            };
+
+            // 按類別顯示結果
+            if (categorizedResults.titles.length > 0) {
+                resultsHTML += createCategorySection('標題匹配', categorizedResults.titles, 'fa-heading');
+            }
+            if (categorizedResults.authors.length > 0) {
+                resultsHTML += createCategorySection('作者匹配', categorizedResults.authors, 'fa-user');
+            }
+            if (categorizedResults.years.length > 0) {
+                resultsHTML += createCategorySection('年份匹配', categorizedResults.years, 'fa-calendar');
+            }
+            if (categorizedResults.categories.length > 0) {
+                resultsHTML += createCategorySection('分類匹配', categorizedResults.categories, 'fa-folder');
+            }
+            if (categorizedResults.descriptions.length > 0) {
+                resultsHTML += createCategorySection('內容匹配', categorizedResults.descriptions, 'fa-align-left');
+            }
+
+            // 如果沒有任何分類結果，但有唯一視頻結果，顯示所有結果
+            if (resultsHTML === '' && totalResults > 0) {
+                resultsHTML += createCategorySection('搜索結果', Array.from(uniqueVideos.values()), 'fa-search');
+            }
+
+            resultsContainer.innerHTML = resultsHTML;
+
+            // 生成相關搜尋建議
+            generateRelatedTags(query);
+        }
+
+        // 創建類別區塊
+        function createCategorySection(title, items, icon) {
+            return `
+                <div class="result-category">
+                    <div class="category-header">
+                        <div class="category-title">
+                            <i class="fas ${icon}"></i>
+                            ${title}
+                        </div>
+                        <span class="category-count">${items.length} 個結果</span>
+                    </div>
+                    <div class="category-content">
+                        <div class="video-grid">
+                            ${items.map(item => createVideoCard(item)).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 創建視頻卡片
+        function createVideoCard(video) {
+            return `
+                <div class="video-card" onclick="playVideo('${video.id}', '${video.title}')">
+                    <div class="video-thumbnail">
+                        <img src="${video.thumbnail}" alt="${video.title}">
+                        <span class="video-duration">${video.duration}</span>
+                    </div>
+                    <div class="video-info">
+                        <h3 class="video-title">${video.title}</h3>
+                        <div class="video-meta">
+                            <span>${video.author}</span>
+                            <span>${video.year} 年</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 顯示無結果
+        function showNoResults() {
+            const resultsContainer = document.getElementById('searchResults');
+            resultsContainer.innerHTML = `
+                <div class="no-results">
+                    <i class="fas fa-search"></i>
+                    <p>找不到相關結果</p>
+                    <div class="suggestion">請嘗試：</div>
+                    <ul style="color: #666; text-align: left; display: inline-block;">
+                        <li>檢查拼寫是否正確</li>
+                        <li>嘗試使用其他關鍵字</li>
+                        <li>使用更通用的關鍵字</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        // 生成相關搜尋建議
+        function generateRelatedTags(query) {
+            const relatedTags = document.getElementById('relatedTags');
+            const videos = videoDatabase.getAllVideos();
+            
+            // 根據當前搜索結果生成相關建議
+            const suggestions = new Set();
+            
+            // 獲取搜索結果
+            const searchResults = videoDatabase.searchVideos(query);
+            
+            // 添加相關作者（從搜索結果中）
+            searchResults.authors.forEach(video => {
+                suggestions.add(video.author);
+            });
+            
+            // 添加相關分類（從搜索結果中）
+            searchResults.categories.forEach(video => {
+                suggestions.add(video.category);
+            });
+            
+            // 添加相關年份（從搜索結果中）
+            searchResults.years.forEach(video => {
+                suggestions.add(`${video.year} 年作品`);
+            });
+            
+            // 從描述中提取關鍵詞（新功能）
+            searchResults.descriptions.forEach(video => {
+                const keywords = video.description.split(/[,，。！？!?]/)
+                    .map(k => k.trim())
+                    .filter(k => k.length > 0 && k.length <= 8);
+                keywords.forEach(k => suggestions.add(k));
+            });
+            
+            // 添加固定建議
+            const fixedSuggestions = [
+                '最新上架',
+                '熱門推薦',
+                '動畫電影',
+                '經典作品',
+                '新海誠',
+                '宮崎駿',
+                '哆啦A夢系列'
+            ];
+            
+            // 如果建議太少，添加一些固定建議
+            if (suggestions.size < 5) {
+                fixedSuggestions.forEach(tag => {
+                    if (!suggestions.has(tag)) {
+                        suggestions.add(tag);
+                    }
+                });
+            }
+
+            // 轉換為數組並限制數量
+            const finalSuggestions = Array.from(suggestions)
+                .filter(tag => tag.length > 0)
+                .slice(0, 8);
+
+            relatedTags.innerHTML = finalSuggestions.map(tag => `
+                <div class="related-tag" onclick="performSearch('${tag}')">
+                    <i class="fas ${getTagIcon(tag)}"></i>
+                    ${tag}
+                </div>
+            `).join('');
+        }
+        
+        // 根據標籤內容返回對應的圖標
+        function getTagIcon(tag) {
+            if (tag.includes('年作品')) return 'fa-calendar';
+            if (tag.includes('系列')) return 'fa-film';
+            if (tag.includes('新海誠') || tag.includes('宮崎駿')) return 'fa-user';
+            if (tag.includes('最新')) return 'fa-clock';
+            if (tag.includes('熱門')) return 'fa-fire';
+            return 'fa-tag';
+        }
+
+        // 執行新搜尋
+        function performSearch(query) {
+            query = query || document.getElementById('searchInput').value.trim();
+            if (query) {
+                window.location.href = `results.html?search_query=${encodeURIComponent(query)}`;
+            }
+        }
+
+        // 監聽搜尋輸入框的Enter鍵
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        // 播放視頻
+        function playVideo(videoId, videoTitle) {
+            window.location.href = `video-player.html?status=${videoId}`;
+        }
+    </script>
+</body>
+</html>

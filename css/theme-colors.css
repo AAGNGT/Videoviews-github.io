@@ -1,0 +1,71 @@
+/* AAGNGT VIEWS Theme Colors */
+:root {
+    /* Primary Colors */
+    --primary-color: #2196F3;
+    --primary-dark: #1976D2;
+    --primary-light: #BBDEFB;
+    
+    /* Accent Colors */
+    --accent-color: #FF4081;
+    --accent-dark: #F50057;
+    --accent-light: #FF80AB;
+    
+    /* Text Colors */
+    --text-primary: #FFFFFF;
+    --text-secondary: rgba(255, 255, 255, 0.7);
+    --text-disabled: rgba(255, 255, 255, 0.5);
+    
+    /* Background Colors */
+    --background-dark: #121212;
+    --background-card: rgba(255, 255, 255, 0.05);
+    --background-hover: rgba(255, 255, 255, 0.08);
+    --background-active: rgba(255, 255, 255, 0.12);
+    
+    /* Overlay Colors */
+    --overlay-color: rgba(0, 0, 0, 0.5);
+    --overlay-light: rgba(255, 255, 255, 0.1);
+    --overlay-dark: rgba(0, 0, 0, 0.7);
+    
+    /* Gradient Colors */
+    --gradient-primary: linear-gradient(135deg, #2196F3, #1976D2);
+    --gradient-accent: linear-gradient(135deg, #FF4081, #F50057);
+    --gradient-background: linear-gradient(to right, rgba(33, 150, 243, 0.1), transparent);
+    
+    /* Border Colors */
+    --border-light: rgba(255, 255, 255, 0.1);
+    --border-active: rgba(33, 150, 243, 0.3);
+    
+    /* Shadow Colors */
+    --shadow-primary: 0 4px 20px rgba(33, 150, 243, 0.2);
+    --shadow-dark: 0 4px 20px rgba(0, 0, 0, 0.2);
+    --shadow-light: 0 2px 8px rgba(255, 255, 255, 0.1);
+    
+    /* Status Colors */
+    --success-color: #4CAF50;
+    --warning-color: #FFC107;
+    --error-color: #F44336;
+    --info-color: #2196F3;
+}
+
+/* Usage Examples */
+/*
+.primary-button {
+    background: var(--primary-color);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-primary);
+}
+
+.card {
+    background: var(--background-card);
+    border: 1px solid var(--border-light);
+}
+
+.gradient-header {
+    background: var(--gradient-background);
+}
+
+.status-badge.success {
+    background: var(--success-color);
+}
+*/
